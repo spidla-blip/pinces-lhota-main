@@ -1,0 +1,44 @@
+/* Tokeny z DESIGN.md. Tmavý režim není v MVP, tokeny jsou připravené na doplnění. */
+:root {
+  --les: #2e5e3b;
+  --les-ink: #ffffff;
+  --les-soft: #e3ece1;
+  --les-live: #eef3ec;
+  --drevo: #7b5433;
+  --drevo-soft: #f3ebe3;
+  --bg: #f5f2ea;
+  --card: #ffffff;
+  --ink: #1e2420;
+  --mut: #5e655f;
+  --line: #e2ddd1;
+  --line-dash: #cfc8b8;
+  --err: #a0331f;
+  --err-soft: #f7e4df;
+
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --gap: 12px;
+  --pad: 24px;
+}
+
+@theme {
+  --color-les: var(--les);
+  --color-les-ink: var(--les-ink);
+  --color-les-soft: var(--les-soft);
+  --color-les-live: var(--les-live);
+  --color-drevo: var(--drevo);
+  --color-drevo-soft: var(--drevo-soft);
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-line: var(--line);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --font-display: 'Bricolage Grotesque', Inter, system-ui, sans-serif;
+  --font-sans: Inter, system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
