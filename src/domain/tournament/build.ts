@@ -1,4 +1,5 @@
 import type { ID, Match, StartInput, Tournament } from '../types';
+import { createId } from '../id';
 import { buildKnockout } from './knockout';
 import { roundRobin } from './roundRobin';
 import { buildGroupStage, isValidGroupConfig, splitIntoGroups } from './groups';
@@ -13,7 +14,7 @@ import {
 export function createTournament(
   input: StartInput,
   now: number,
-  newId: () => ID = () => crypto.randomUUID(),
+  newId: () => ID = createId,
   random: () => number = Math.random,
 ): { tournament: Tournament; matches: Match[] } {
   const n = input.playerIds.length;

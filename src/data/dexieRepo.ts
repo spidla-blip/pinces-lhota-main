@@ -40,8 +40,9 @@ import { PincesDb } from './db';
 import { DEFAULT_EVENING_NAME, DEFAULT_PRODUCTS, DEFAULT_TEMPLATE } from './defaults';
 import { DomainError, type NewPerson, type NewProduct, type Repository } from './repository';
 import { validateBackup } from './backup';
+import { createId } from '../domain/id';
 
-const uid = () => crypto.randomUUID();
+const uid = createId;
 
 const bySort = <T extends { sortOrder: number }>(a: T, b: T) => a.sortOrder - b.sortOrder;
 

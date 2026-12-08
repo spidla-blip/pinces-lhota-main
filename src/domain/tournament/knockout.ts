@@ -1,4 +1,5 @@
 import type { ID, Match } from '../types';
+import { createId } from '../id';
 
 export function bracketSize(n: number): number {
   if (n <= 1) return 1;
@@ -50,7 +51,7 @@ export function buildKnockout(
   tournamentId: ID,
   playerIds: ID[],
   thirdPlace: boolean,
-  newId: () => ID = () => crypto.randomUUID(),
+  newId: () => ID = createId,
 ): Match[] {
   const n = playerIds.length;
   if (n < 2) return [];
@@ -74,7 +75,7 @@ export function buildKnockoutFromPairs(
   tournamentId: ID,
   pairs: Array<[ID, ID]>,
   thirdPlace: boolean,
-  newId: () => ID = () => crypto.randomUUID(),
+  newId: () => ID = createId,
 ): Match[] {
   const slots = pairs.map(([playerA, playerB]) => ({ playerA, playerB }));
   return buildBracket(tournamentId, slots, thirdPlace, newId).map((m) => ({ ...m, stage: 'knockout' as const }));
@@ -85,7 +86,7 @@ export function buildBracket(
   tournamentId: ID,
   firstRound: FirstRoundSlot[],
   thirdPlace: boolean,
-  newId: () => ID = () => crypto.randomUUID(),
+  newId: () => ID = createId,
 ): Match[] {
   const size = firstRound.length * 2;
   if (size < 2 || (size & (size - 1)) !== 0) throw new Error('Počet dvojic v 1. kole musí být mocnina 2.');
