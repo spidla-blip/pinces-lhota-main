@@ -25,6 +25,7 @@ import {
 import { todayLocal } from '../domain/dates';
 import type {
   BackupV1,
+  BeerKeg,
   Evening,
   ID,
   Match,
@@ -151,6 +152,34 @@ export class DexieRepository implements Repository {
     });
   }
 
+  async startKeg(eveningId: ID, group: string, capacityMl: number): Promise<BeerKeg> {
+    const normalizedGroup = group.trim();
+    if (!normalizedGroup) throw new DomainError('Vyberte druh piva.');
+    if (!Number.isInteger(capacityMl) || capacityMl < 1000 || capacityMl > 200000) {
+      throw new DomainError('Objem sudu musí být celé číslo od 1 do 200 litrů.');
+    }
+
+    const db = this.db;
+    return db.transaction('rw', [db.evenings, db.products], async () => {
+      await this.assertOpen(eveningId);
+      const groupExists = await db.products
+        .where({ eveningId })
+        .filter((p) => p.active && p.beerGroup === normalizedGroup)
+        .count();
+      if (groupExists === 0) throw new DomainError('Pro tento druh piva není v inventáři žádná aktivní položka.');
+
+      const evening = await db.evenings.get(eveningId);
+      if (!evening) throw new DomainError('Večer neexistuje.');
+      const tappedAt = this.now();
+      const keg: BeerKeg = { id: uid(), group: normalizedGroup, capacityMl, tappedAt };
+      const beerKegs = (evening.beerKegs ?? []).map((item) =>
+        item.group === normalizedGroup && item.finishedAt === undefined ? { ...item, finishedAt: tappedAt } : item,
+      );
+      await db.evenings.update(eveningId, { beerKegs: [...beerKegs, keg] });
+      return keg;
+    });
+  }
+
   private async assertOpen(eveningId: ID) {
     const e = await this.db.evenings.get(eveningId);
     if (!e) throw new DomainError('Večer neexistuje.');
@@ -170,6 +199,13 @@ export class DexieRepository implements Repository {
   async updateProduct(id: ID, patch: Partial<NewProduct>) {
     if (patch.price !== undefined && (!Number.isInteger(patch.price) || patch.price < 0)) {
       throw new DomainError('Cena musí být celé nezáporné číslo.');
+    }
+    if (patch.beerGroup !== undefined) patch = { ...patch, beerGroup: patch.beerGroup.trim() || undefined };
+    if (
+      patch.beerServingMl !== undefined &&
+      (!Number.isInteger(patch.beerServingMl) || patch.beerServingMl < 1 || patch.beerServingMl > 2000)
+    ) {
+      throw new DomainError('Objem piva musí být celé číslo od 1 do 2 000 ml.');
     }
     await this.db.products.update(id, patch);
   }
@@ -243,7 +279,23 @@ export class DexieRepository implements Repository {
       await this.assertOpen(eveningId);
       const product = await db.products.get(productId);
       if (!product) throw new DomainError('Položka neexistuje.');
-      const tally: Tally = { id: uid(), eveningId, personId, productId, unitPrice: product.price, createdAt: this.now() };
+      const evening = await db.evenings.get(eveningId);
+      if (!evening) throw new DomainError('Večer neexistuje.');
+      const beerGroup = product.beerGroup?.trim() || '';
+      const activeKeg = beerGroup
+        ? evening.beerKegs?.find((keg) => keg.group === beerGroup && keg.finishedAt === undefined)
+        : undefined;
+      const tally: Tally = {
+        id: uid(),
+        eveningId,
+        personId,
+        productId,
+        unitPrice: product.price,
+        createdAt: this.now(),
+        beerGroup,
+        beerServingMl: beerGroup ? product.beerServingMl : undefined,
+        beerKegId: activeKeg?.id,
+      };
       await db.tallies.add(tally);
       return tally;
     });

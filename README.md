@@ -30,6 +30,8 @@ src/app/      App, hash routing, PWA, trvalé úložiště
 
 - Instalace vyžaduje HTTPS. Na iPadu přes Safari „Sdílet → Přidat na plochu“, jinak může Safari po 7 dnech nečinnosti smazat data.
 - Zálohu stahujte pravidelně (Večery nebo Nastavení → Stáhnout zálohu), aplikace ji nabízí i při uzavření večera.
+- V Nastavení inventáře vyplňte u piva skupinu sudu a objem porce v ml. Malé a velké pivo ze stejného sudu mají stejnou skupinu. Pokladna ukáže počet piv (malá zvlášť), vytočené litry a odhad zbytku.
+- Tlačítkem „Narážím sud“ zaznamenáte druh piva a objem. Pokud sud není evidovaný nebo další porce překročí jeho kapacitu, aplikace upozorní. Historii a případné přetočení najdete v Nastavení → Historie sudů. Lze mít aktivních více různých skupin sudů; nový sud stejné skupiny uzavře předchozí.
 - Testovací večer lze smazat v seznamu večerů; potvrzení vyžaduje opsat jeho název a smaže všechna související data.
 - Rozpis i průběžné/konečné výsledky turnaje lze stáhnout jako PDF z obrazovky Turnaj.
 - Opozdilce lze přidat do rozehraného turnaje tlačítkem na obrazovce Turnaj; dostupnost závisí na aktuální fázi turnaje.

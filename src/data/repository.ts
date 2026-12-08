@@ -1,5 +1,6 @@
 import type {
   BackupV1,
+  BeerKeg,
   Evening,
   ID,
   Match,
@@ -36,6 +37,7 @@ export interface Repository {
   updateEvening(id: ID, patch: Partial<Omit<Evening, 'id'>>): Promise<void>;
   closeEvening(id: ID): Promise<void>;
   reopenEvening(id: ID): Promise<void>;
+  startKeg(eveningId: ID, group: string, capacityMl: number): Promise<BeerKeg>;
 
   // inventář
   addProduct(eveningId: ID, p: NewProduct): Promise<Product>;

@@ -60,6 +60,47 @@ test('pokladna: čárky, vrácení, přežije reload, QR a platba', async ({ pag
   await expect(page.locator('.pill.w')).toHaveText(/Zbývá 0\sKč/);
 });
 
+test('pokladna: počítadlo piv zahrne malé pivo a aktuální sud', async ({ page }) => {
+  await newEvening(page);
+  await page.getByRole('button', { name: '+ Položka' }).click();
+
+  const name = page.getByLabel('Název položky').last();
+  await name.fill('Pivo 10° malé');
+  await name.blur();
+  const group = page.getByLabel('Skupina sudu Pivo 10° malé');
+  await group.fill('Pivo 10°');
+  await group.blur();
+  const serving = page.getByLabel('Objem porce piva Pivo 10° malé v mililitrech');
+  await serving.fill('300');
+  await serving.blur();
+
+  await addPerson(page, 'Pepa');
+  await page.getByRole('button', { name: 'Pokladna' }).click();
+  await page.getByRole('button', { name: /^Přidat Pivo 10°, 40 Kč/ }).click();
+  const warning = page.getByRole('dialog');
+  await expect(warning.getByText('Pro „Pivo 10°“ není zaznamenaný aktuální sud.')).toBeVisible();
+  await warning.getByRole('button', { name: 'Narážím sud a zapíšu pivo' }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('Druh piva').selectOption({ label: 'Pivo 10°' });
+  await dlg.getByLabel('Objem sudu v litrech').fill('1');
+  await dlg.getByRole('button', { name: 'Potvrdit naražení' }).click();
+  await expect(dlg).toBeHidden();
+
+  await page.getByRole('button', { name: /^Přidat Pivo 10° malé/ }).click();
+  await page.getByRole('button', { name: /^Přidat Pivo 10° malé/ }).click();
+  const capacityWarning = page.getByRole('dialog');
+  await expect(capacityWarning.getByText(/překročí kapacitu aktuálního sudu/)).toBeVisible();
+  await capacityWarning.getByRole('button', { name: 'Přidat ke stávajícímu' }).click();
+  await expect(page.getByText('1 pivo a 2 malá piva', { exact: true })).toBeVisible();
+  const beerStats = page.getByRole('region', { name: 'Pivní statistiky' });
+  await expect(beerStats).toContainText('1 pivo a 2 malá piva z aktuálního sudu');
+  await expect(beerStats).toContainText('vytočeno 1,1 l');
+  await expect(beerStats).toContainText('Přetočeno 0,1 l');
+  await page.getByRole('button', { name: 'Nastavení' }).click();
+  await page.getByText('Historie sudů').click();
+  await expect(page.locator('details')).toContainText('přetočeno 0,1 l');
+});
+
 test('turnaj tabulka: neplatné skóre nejde uložit, dohraje se', async ({ page }) => {
   await newEvening(page);
   for (const n of ['Pepa', 'Franta', 'Jirka']) await addPerson(page, n, true);

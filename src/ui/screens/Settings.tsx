@@ -6,6 +6,8 @@ import type { StorageStatus } from '../../app/storage';
 import { formatIban, parseCzAccount } from '../../domain/billing/czAccount';
 import { buildMessage } from '../../domain/billing/spd';
 import { balances, eveningTotals, formatKc } from '../../domain/billing/totals';
+import { beerStats } from '../../domain/billing/beer';
+import { formatBeerCounts } from '../beerLabels';
 import type { ProductCategory } from '../../domain/types';
 import type { EveningData } from '../useEveningData';
 import { DraftInput } from '../components/DraftInput';
@@ -21,6 +23,9 @@ const CATEGORIES: Array<[ProductCategory, string]> = [
 ];
 
 const isPrice = (v: string) => /^\d{1,6}$/.test(v.trim());
+const kegDateFmt = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'short', timeStyle: 'short' });
+const formatLiters = (ml: number) => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format(ml / 1000);
+const formatHalfLiters = (ml: number) => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format(ml / 500);
 
 function move<T>(arr: T[], i: number, d: number): T[] {
   const a = [...arr];
@@ -44,6 +49,7 @@ export function Settings({ data, storage }: { data: EveningData; storage: Storag
     [people, tallies, data.payments, data.tournament],
   );
   const preview = buildMessage(evening.messageTemplate, evening.date, people[0]?.name ?? 'Pepa');
+  const beer = beerStats(products, tallies, evening.beerKegs);
 
   const upd = (patch: Parameters<typeof repo.updateEvening>[1]) => run(() => repo.updateEvening(evening.id, patch));
 
@@ -142,6 +148,7 @@ export function Settings({ data, storage }: { data: EveningData; storage: Storag
                 <th>Položka</th>
                 <th style={{ width: 96 }}>Cena Kč</th>
                 <th style={{ width: 130 }}>Druh</th>
+                <th style={{ width: 290 }}>Pivo: skupina / objem ml</th>
                 <th style={{ width: 70, textAlign: 'center' }}>Aktivní</th>
                 <th style={{ width: 150 }}>
                   <span className="sr-only">Akce</span>
@@ -183,6 +190,28 @@ export function Settings({ data, storage }: { data: EveningData; storage: Storag
                         </option>
                       ))}
                     </select>
+                  </td>
+                  <td>
+                    <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                      <DraftInput
+                        aria-label={`Skupina sudu ${p.name}`}
+                        value={p.beerGroup ?? ''}
+                        placeholder="např. Pivo 10°"
+                        onCommit={(v) => run(() => repo.updateProduct(p.id, { beerGroup: v.trim() || undefined }))}
+                      />
+                      <DraftInput
+                        aria-label={`Objem porce piva ${p.name} v mililitrech`}
+                        className="field num"
+                        style={{ width: 86, textAlign: 'right' }}
+                        inputMode="numeric"
+                        value={p.beerServingMl == null ? '' : String(p.beerServingMl)}
+                        placeholder="ml"
+                        validate={(v) => v.trim() === '' || (/^\d{1,4}$/.test(v.trim()) && Number(v) <= 2000 && Number(v) > 0)}
+                        onCommit={(v) =>
+                          run(() => repo.updateProduct(p.id, { beerServingMl: v.trim() ? Number(v.trim()) : undefined }))
+                        }
+                      />
+                    </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     <input
@@ -229,7 +258,52 @@ export function Settings({ data, storage }: { data: EveningData; storage: Storag
         </div>
         <span className="hint">
           Změna ceny platí jen pro nové čárky. Použitou položku nejde smazat, jen vypnout. Pořadí určuje dlaždice v Pokladně.
+          {' '}U piva vyplňte společnou skupinu sudu a objem porce. Malé a velké pivo ze stejného sudu mají stejnou skupinu.
         </span>
+
+        <details className="card">
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Historie sudů</summary>
+          <div className="col" style={{ gap: 8, marginTop: 12 }}>
+            {beer.unassignedServings > 0 && (
+              <div className="msg">
+                Bez přiřazení ke konkrétnímu sudu: {formatBeerCounts(
+                  beer.unassignedServings - beer.unassignedSmallServings,
+                  beer.unassignedSmallServings,
+                )}.
+              </div>
+            )}
+            {beer.kegHistory.length === 0 ? (
+              <span className="hint">Zatím nebyl zaznamenán žádný sud.</span>
+            ) : (
+              [...beer.kegHistory].reverse().map(({ keg, servings, smallServings, pouredMl, remainingMl, overrunMl }) => (
+                <div key={keg.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
+                  <div>
+                    <b>{keg.group} · {formatLiters(keg.capacityMl)} l</b>
+                    <div className="hint">
+                      Naražen {kegDateFmt.format(keg.tappedAt)}
+                      {keg.finishedAt ? ` · ukončen ${kegDateFmt.format(keg.finishedAt)}` : ' · aktuální'}
+                    </div>
+                  </div>
+                  <div className="num" style={{ textAlign: 'right' }}>
+                    {formatBeerCounts(servings - smallServings, smallServings)}
+                    {pouredMl === undefined ? (
+                      <div className="hint">Nelze určit litry: chybí objem porce</div>
+                    ) : (
+                      <div className="hint">
+                        Vytočeno {formatLiters(pouredMl)} l ({formatHalfLiters(pouredMl)} piv)
+                        {overrunMl && overrunMl > 0
+                          ? ` · přetočeno ${formatLiters(overrunMl)} l (${formatHalfLiters(overrunMl)} piv)`
+                          : remainingMl !== undefined
+                            ? ` · zbývalo ${formatLiters(remainingMl)} l`
+                            : ''}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </details>
 
         <div className="row" style={{ marginTop: 12 }}>
           <h2 style={{ fontSize: 20 }}>Lidé</h2>

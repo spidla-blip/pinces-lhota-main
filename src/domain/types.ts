@@ -14,9 +14,18 @@ export interface Evening {
   messageTemplate: string;
   createdAt: number;
   closedAt?: number;
+  beerKegs?: BeerKeg[];
 }
 
 export type ProductCategory = 'drink' | 'food' | 'fee';
+
+export interface BeerKeg {
+  id: ID;
+  group: string;
+  capacityMl: number;
+  tappedAt: number;
+  finishedAt?: number;
+}
 
 export interface Product {
   id: ID;
@@ -26,6 +35,8 @@ export interface Product {
   category: ProductCategory;
   active: boolean;
   sortOrder: number;
+  beerGroup?: string;
+  beerServingMl?: number;
 }
 
 export interface Person {
@@ -45,6 +56,9 @@ export interface Tally {
   /** snapshot ceny v okamžiku zápisu */
   unitPrice: Kc;
   createdAt: number;
+  beerGroup?: string;
+  beerServingMl?: number;
+  beerKegId?: ID;
   /** storno (undo), nikdy fyzicky nemazat */
   voidedAt?: number;
 }

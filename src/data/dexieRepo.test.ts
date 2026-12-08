@@ -72,6 +72,37 @@ describe('DexieRepository', () => {
     expect(await repo.listProducts(e.id)).toHaveLength(products.length - 1);
   });
 
+  it('počítá malé i velké pivo a naražení nového sudu oddělí jeho čárky', async () => {
+    const { e, pepa, products } = await seed();
+    const [large, small] = products;
+    await repo.updateProduct(large.id, { beerGroup: 'Pivo 10°', beerServingMl: 500 });
+    await repo.updateProduct(small.id, { beerGroup: 'Pivo 10°', beerServingMl: 300 });
+    await repo.addTally(e.id, pepa.id, large.id);
+    const keg = await repo.startKeg(e.id, 'Pivo 10°', 50000);
+    await repo.addTally(e.id, pepa.id, small.id);
+
+    expect(await repo.getEvening(e.id)).toMatchObject({
+      beerKegs: [{ id: keg.id, group: 'Pivo 10°', capacityMl: 50000, tappedAt: keg.tappedAt }],
+    });
+    expect(await repo.listTallies(e.id)).toMatchObject([
+      { beerGroup: 'Pivo 10°', beerServingMl: 500, beerKegId: undefined },
+      { beerGroup: 'Pivo 10°', beerServingMl: 300, beerKegId: keg.id },
+    ]);
+  });
+
+  it('nový sud stejného druhu uzavře předchozí a zachová jeho historii', async () => {
+    const { e, products } = await seed();
+    await repo.updateProduct(products[0].id, { beerGroup: 'Pivo 10°', beerServingMl: 500 });
+    const first = await repo.startKeg(e.id, 'Pivo 10°', 30000);
+    const second = await repo.startKeg(e.id, 'Pivo 10°', 50000);
+    const saved = await repo.getEvening(e.id);
+
+    expect(saved?.beerKegs).toHaveLength(2);
+    expect(saved?.beerKegs?.[0]).toMatchObject({ id: first.id, finishedAt: second.tappedAt });
+    expect(saved?.beerKegs?.[1]?.id).toBe(second.id);
+    expect(saved?.beerKegs?.[1]?.finishedAt).toBeUndefined();
+  });
+
   it('nový večer převezme nastavení, inventář a lidi', async () => {
     const { e } = await seed();
     await repo.updateEvening(e.id, { account: '19-2000145399/0800', name: 'Turnaj' });
