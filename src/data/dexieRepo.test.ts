@@ -254,7 +254,7 @@ describe('DexieRepository', () => {
     let matches = await repo.listMatches(tournament.id);
     expect(matches.some((match) => match.isBye && match.winnerId)).toBe(true);
     expect(matches.some((match) => !match.isBye && match.winnerId)).toBe(false);
-    const playable = matches.find((match) => !match.isBye)!;
+    const playable = matches.find((match) => !match.isBye && match.playerA && match.playerB)!;
     await repo.saveResult(playable.id, [[11, 5], [11, 7]]);
     const tooLate = await repo.addPerson(e.id, { name: 'F', isPlayer: true });
 

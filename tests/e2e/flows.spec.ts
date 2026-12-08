@@ -36,6 +36,12 @@ test('pokladna: čárky, vrácení, přežije reload, QR a platba', async ({ pag
 
   await page.getByRole('button', { name: 'Pokladna' }).click();
   await addPerson(page, 'Tomáš Říha', false);
+  await page.getByRole('button', { name: 'Narážím sud' }).click();
+  const kegDialog = page.getByRole('dialog');
+  await kegDialog.getByLabel('Druh piva').selectOption({ label: 'Pivo 10°' });
+  await kegDialog.getByLabel('Objem sudu v litrech').fill('50');
+  await kegDialog.getByRole('button', { name: 'Potvrdit naražení' }).click();
+  await expect(kegDialog).toBeHidden();
 
   const beer = page.getByRole('button', { name: /^Přidat Pivo 10°/ });
   await beer.click();
