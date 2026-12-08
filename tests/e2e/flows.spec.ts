@@ -68,15 +68,10 @@ test('pokladna: čárky, vrácení, přežije reload, QR a platba', async ({ pag
 
 test('pokladna: počítadlo piv zahrne malé pivo a aktuální sud', async ({ page }) => {
   await newEvening(page);
-  await page.getByRole('button', { name: '+ Položka' }).click();
-
-  const name = page.getByLabel('Název položky').last();
-  await name.fill('Pivo 10° malé');
-  await name.blur();
-  const group = page.getByLabel('Skupina sudu Pivo 10° malé');
+  const group = page.getByLabel('Skupina sudu Pivo 12°');
   await group.fill('Pivo 10°');
   await group.blur();
-  const serving = page.getByLabel('Objem porce piva Pivo 10° malé v mililitrech');
+  const serving = page.getByLabel('Objem porce piva Pivo 12° v mililitrech');
   await serving.fill('300');
   await serving.blur();
 
@@ -92,8 +87,8 @@ test('pokladna: počítadlo piv zahrne malé pivo a aktuální sud', async ({ pa
   await dlg.getByRole('button', { name: 'Potvrdit naražení' }).click();
   await expect(dlg).toBeHidden();
 
-  await page.getByRole('button', { name: /^Přidat Pivo 10° malé/ }).click();
-  await page.getByRole('button', { name: /^Přidat Pivo 10° malé/ }).click();
+  await page.getByRole('button', { name: /^Přidat Pivo 12°/ }).click();
+  await page.getByRole('button', { name: /^Přidat Pivo 12°/ }).click();
   const capacityWarning = page.getByRole('dialog');
   await expect(capacityWarning.getByText(/překročí kapacitu aktuálního sudu/)).toBeVisible();
   await capacityWarning.getByRole('button', { name: 'Přidat ke stávajícímu' }).click();
