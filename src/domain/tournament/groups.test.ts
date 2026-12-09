@@ -86,6 +86,30 @@ describe('skupiny', () => {
     }
   });
 
+  it('2×4 páruje čtvrtfinále napříč skupinami a propojuje je do semifinále', () => {
+    const groups = [
+      ['A1', 'A2', 'A3', 'A4'],
+      ['B1', 'B2', 'B3', 'B4'],
+    ];
+    const pairs = crossoverPairs(groups, { groupCount: 2, advancePerGroup: 4 });
+    const matches = buildKnockoutFromPairs('t', pairs, false, id);
+    const quarterfinals = matches.filter((m) => m.round === 1);
+    const semifinals = matches.filter((m) => m.round === 2);
+
+    expect(quarterfinals.map((m) => [m.playerA, m.playerB])).toEqual([
+      ['A1', 'B4'],
+      ['B2', 'A3'],
+      ['B1', 'A4'],
+      ['A2', 'B3'],
+    ]);
+    expect(quarterfinals.every((m) => m.playerA![0] !== m.playerB![0])).toBe(true);
+    expect(semifinals).toHaveLength(2);
+    expect(semifinals.map((semi) => quarterfinals.filter((match) => match.nextMatchId === semi.id).length)).toEqual([
+      2,
+      2,
+    ]);
+  });
+
   it('shoda na postupových místech a prohození', () => {
     const ms: Match[] = [
       ['a', 'b'], ['b', 'c'], ['c', 'a'],

@@ -15,7 +15,7 @@ import {
   qualifierLabels,
 } from '../../domain/tournament/groups';
 import { estimatedTournamentMinutes, formatTournamentDuration } from '../../domain/tournament/tableSchedule';
-import { downloadTournamentPdf } from '../tournamentPdf';
+import { downloadGroupCrossTablePdf, downloadTournamentPdf } from '../tournamentPdf';
 import type { ID, Match } from '../../domain/types';
 import type { EveningData } from '../useEveningData';
 import { ConfirmDialog } from '../components/Dialog';
@@ -135,6 +135,7 @@ export function Tournament({ data }: { data: EveningData; go: (t: Tab, pid?: str
                 matches={groupMatches(matches, g)}
                 nameOf={nameOf}
                 onOpen={setOpenId}
+                onDownloadCrossTable={() => run(() => downloadGroupCrossTablePdf(data, g))}
                 advance={t.advancePerGroup}
                 order={t.groupFinalOrder?.[g]}
                 compact
@@ -421,6 +422,7 @@ function Table(props: {
   /** potvrzené pořadí (po ručním rozhodnutí shody) */
   order?: ID[];
   compact?: boolean;
+  onDownloadCrossTable?: () => void;
 }) {
   const { matches, nameOf, playerIds, advance, order } = props;
   let rows = standings(playerIds, matches);
@@ -429,7 +431,16 @@ function Table(props: {
   const rounds = Math.max(0, ...matches.map((m) => m.round));
   return (
     <div className="col" style={{ gap: 12 }}>
-      {props.title && <h2 style={{ fontSize: 20 }}>{props.title}</h2>}
+      {props.title && (
+        <div className="row">
+          <h2 className="grow" style={{ fontSize: 20 }}>{props.title}</h2>
+          {props.onDownloadCrossTable && (
+            <button className="btn sm" onClick={props.onDownloadCrossTable}>
+              Křížová tabulka PDF
+            </button>
+          )}
+        </div>
+      )}
       <div style={{ overflowX: 'auto' }}>
         <table className="tb">
           <caption className="lbl" style={{ textAlign: 'left', paddingBottom: 6 }}>
